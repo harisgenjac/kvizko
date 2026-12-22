@@ -1,4 +1,5 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import { useUser } from "./context/UserContext";
 import { Layout } from "./components/Layout";
 import { Spinner } from "./components/ui";
@@ -23,23 +24,26 @@ function RequireUser() {
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/profil" element={<ProfilePage />} />
-      <Route element={<RequireUser />}>
-        {/* Kviz u toku je preko cijelog ekrana, bez donje navigacije */}
-        <Route path="/kviz/:quizId" element={<QuizPage />} />
-        <Route element={<Layout />}>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/docs" element={<DocsPage />} />
-          <Route path="/docs/:lessonId" element={<LessonPage />} />
-          <Route path="/kviz" element={<QuizSetupPage />} />
-          <Route path="/kviz/:quizId/rezultat" element={<QuizResultPage />} />
-          <Route path="/greske" element={<MistakesPage />} />
-          <Route path="/statistika" element={<StatsPage />} />
-          <Route path="/postavke" element={<SettingsPage />} />
+    <>
+      <Routes>
+        <Route path="/profil" element={<ProfilePage />} />
+        <Route element={<RequireUser />}>
+          {/* Kviz u toku je preko cijelog ekrana, bez donje navigacije */}
+          <Route path="/kviz/:quizId" element={<QuizPage />} />
+          <Route element={<Layout />}>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/docs" element={<DocsPage />} />
+            <Route path="/docs/:lessonId" element={<LessonPage />} />
+            <Route path="/kviz" element={<QuizSetupPage />} />
+            <Route path="/kviz/:quizId/rezultat" element={<QuizResultPage />} />
+            <Route path="/greske" element={<MistakesPage />} />
+            <Route path="/statistika" element={<StatsPage />} />
+            <Route path="/postavke" element={<SettingsPage />} />
+          </Route>
         </Route>
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <Analytics />
+    </>
   );
 }
