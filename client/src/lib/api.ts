@@ -7,6 +7,7 @@ export type Result = "correct" | "partial" | "wrong";
 export interface User {
   id: number;
   name: string;
+  hasPassword: boolean;
 }
 
 export interface QuizAnswer {
@@ -88,6 +89,12 @@ export class ApiError extends Error {
   }
 }
 
+// Kad sesija istekne (401), UserContext vrati korisnika na izbor profila
+let onUnauthorized: (() => void) | null = null;
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
 async function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   let res: Response;
   try {
@@ -95,11 +102,14 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
       method: options.method ?? "GET",
       headers: options.body !== undefined ? { "Content-Type": "application/json" } : undefined,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      credentials: "same-origin", // šalje httpOnly kolačić sesije
     });
   } catch {
     throw new ApiError(0, "Nema veze sa serverom. Da li je server pokrenut na laptopu?");
   }
   if (!res.ok) {
+    // 401 na /auth/* (pogrešna lozinka, nema sesije) rješava sama stranica
+    if (res.status === 401 && !path.startsWith("/auth/")) onUnauthorized?.();
     const data = await res.json().catch(() => ({}));
     throw new ApiError(res.status, data.message ?? `Greška ${res.status}`);
   }
@@ -107,6 +117,10 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
 }
 
 export const api = {
+  login: (userId: number, password?: string) =>
+    request<User>("/auth/login", { method: "POST", body: { userId, password } }),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
+  me: () => request<User>("/auth/me"),
   users: () => request<User[]>("/users"),
   dashboard: (userId: number) => request<Dashboard>(`/users/${userId}/dashboard`),
   readLessons: (userId: number) => request<string[]>(`/users/${userId}/lessons`),

@@ -8,6 +8,10 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Lozinka profila (bcrypt hash). NULL = profil bez lozinke.
+-- Dodaje se samo ako kolona još ne postoji, pa je skripta i dalje sigurna za ponovno pokretanje.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
+
 -- Koje lekcije je korisnik pročitao
 CREATE TABLE IF NOT EXISTS lesson_progress (
   user_id   INTEGER NOT NULL REFERENCES users(id),

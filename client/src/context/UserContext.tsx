@@ -1,40 +1,59 @@
-import { createContext, useContext, useState } from "react";
-import type { User } from "../lib/api";
+import { createContext, useContext, useEffect, useState } from "react";
+import { api, setUnauthorizedHandler, type User } from "../lib/api";
 
-// Telefon pamti samo KOJI profil je izabran. Sav napredak je u bazi.
-const STORAGE_KEY = "kvizko.user";
+// Ko je prijavljen zna samo server (httpOnly kolačić sesije). Pri pokretanju pitamo /api/auth/me.
+// Stari ključ iz vremena kad se profil pamtio u telefonu; više se ne koristi.
+const LEGACY_STORAGE_KEY = "kvizko.user";
 
 type UserContextValue = {
   user: User | null;
-  selectUser: (user: User) => void;
+  isChecking: boolean; // još čekamo odgovor /auth/me
+  selectUser: (user: User) => void; // poslije uspješne prijave
   clearUser: () => void;
+  logout: () => Promise<void>;
 };
 
 const UserContext = createContext<UserContextValue | null>(null);
 
-function loadUser(): User | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as User) : null;
-  } catch {
-    return null;
-  }
-}
-
 export function UserProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(loadUser);
+  const [user, setUser] = useState<User | null>(null);
+  const [isChecking, setIsChecking] = useState(true);
+
+  useEffect(() => {
+    try { localStorage.removeItem(LEGACY_STORAGE_KEY); } catch { /* nije bitno */ }
+    let ignore = false;
+    api
+      .me()
+      .then((u) => { if (!ignore) setUser(u); })
+      .catch(() => { if (!ignore) setUser(null); })
+      .finally(() => { if (!ignore) setIsChecking(false); });
+    // Bilo koji 401 iz API-ja (istekla sesija, promijenjena lozinka) vraća na izbor profila
+    setUnauthorizedHandler(() => setUser(null));
+    return () => {
+      ignore = true;
+      setUnauthorizedHandler(null);
+    };
+  }, []);
 
   function selectUser(u: User) {
     setUser(u);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(u)); } catch { /* nije bitno */ }
   }
 
   function clearUser() {
     setUser(null);
-    try { localStorage.removeItem(STORAGE_KEY); } catch { /* nije bitno */ }
   }
 
-  return <UserContext.Provider value={{ user, selectUser, clearUser }}>{children}</UserContext.Provider>;
+  async function logout() {
+    try {
+      await api.logout();
+    } finally {
+      setUser(null);
+    }
+  }
+
+  return (
+    <UserContext.Provider value={{ user, isChecking, selectUser, clearUser, logout }}>{children}</UserContext.Provider>
+  );
 }
 
 export function useUser() {

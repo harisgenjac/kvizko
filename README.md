@@ -50,6 +50,13 @@ Otvori `server\.env` i upiši **svoju lozinku** za korisnika `postgres`:
 ```
 PORT=3000
 DATABASE_URL=postgres://postgres:TVOJA_LOZINKA@localhost:5432/kvizko
+JWT_SECRET=...
+```
+
+Za `JWT_SECRET` (ključ kojim se potpisuje sesija) napravi nasumičnu vrijednost i zalijepi je umjesto placeholdera:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
 ```
 
 Napravi bazu, tabele i profile (Haris, Tester):
@@ -59,6 +66,14 @@ npm run db:setup
 ```
 
 Komandu je sigurno pokrenuti više puta: nikad ne briše postojeće podatke.
+
+**Lozinka profila (opcionalno):** profil bez lozinke se otvara jednim dodirom. Da postaviš ili promijeniš lozinku:
+
+```powershell
+npm run user:password
+```
+
+Skripta pita ime profila i dvaput lozinku (skriveno, najmanje 8 znakova). U bazu ide samo bcrypt hash, a stare prijave tog profila prestaju važiti.
 
 ### 4. Pokreni aplikaciju
 
@@ -95,6 +110,7 @@ Napredak se čuva u bazi na laptopu, pa brisanje keša ili podataka na telefonu 
 |---|---|
 | `npm run install:all` | instalira sve pakete |
 | `npm run db:setup` | pravi bazu, tabele i profile (bez brisanja) |
+| `npm run user:password` | postavi ili promijeni lozinku profila (interaktivno) |
 | `npm run dev` | pokreće server i client zajedno |
 | `npm test` | testovi (banka pitanja + logika kviza) |
 | `npm run build` | produkcijski build oba dijela |
@@ -116,7 +132,8 @@ kvizko/
     └── src/
         ├── db/schema.sql      tabele (CREATE IF NOT EXISTS)
         ├── db/repo.ts         svi SQL upiti
-        └── routes/            users, quizzes
+        ├── auth.ts            sesija (JWT u httpOnly kolačiću)
+        └── routes/            auth, users, quizzes
 ```
 
 ## Baza
@@ -134,7 +151,10 @@ Statistika i lista grešaka se računaju iz `quiz_answers` SQL upitima (GROUP BY
 
 | Metoda | Putanja | Opis |
 |---|---|---|
-| GET | `/api/users` | profili |
+| POST | `/api/auth/login` | prijava `{ userId, password? }` (max 10 pokušaja / 15 min) |
+| POST | `/api/auth/logout` | odjava |
+| GET | `/api/auth/me` | prijavljeni profil ili 401 |
+| GET | `/api/users` | profili (`id`, `name`, `hasPassword`), javno |
 | GET | `/api/users/:id/dashboard` | kviz u toku, zadnji rezultat, slabe sekcije |
 | GET / PUT | `/api/users/:id/lessons[/:lessonId]` | pročitane lekcije / označi pročitano |
 | GET | `/api/users/:id/stats` | statistika i historija |

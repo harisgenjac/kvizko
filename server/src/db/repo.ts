@@ -8,14 +8,37 @@ export type QuestionRef = { id: string; sectionId: string; type: "mcq" | "open" 
 
 // ---------- Korisnici ----------
 
-export async function listUsers() {
-  const { rows } = await pool.query("SELECT id, name FROM users ORDER BY id");
+// Javni oblik korisnika: password_hash se nikad ne vraća, samo da li lozinka postoji
+const USER_COLUMNS = `id, name, (password_hash IS NOT NULL) AS "hasPassword"`;
+
+export type PublicUser = { id: number; name: string; hasPassword: boolean };
+
+export async function listUsers(): Promise<PublicUser[]> {
+  const { rows } = await pool.query(`SELECT ${USER_COLUMNS} FROM users ORDER BY id`);
   return rows;
 }
 
-export async function findUser(id: number) {
-  const { rows } = await pool.query("SELECT id, name FROM users WHERE id = $1", [id]);
+export async function findUser(id: number): Promise<PublicUser | null> {
+  const { rows } = await pool.query(`SELECT ${USER_COLUMNS} FROM users WHERE id = $1`, [id]);
   return rows[0] ?? null;
+}
+
+// Samo za prijavu i provjeru sesije: hash nikad ne ide u odgovor
+export async function findUserWithHash(id: number) {
+  const { rows } = await pool.query(
+    `SELECT ${USER_COLUMNS}, password_hash AS "passwordHash" FROM users WHERE id = $1`,
+    [id]
+  );
+  return (rows[0] as (PublicUser & { passwordHash: string | null }) | undefined) ?? null;
+}
+
+export async function findUserByName(name: string): Promise<PublicUser | null> {
+  const { rows } = await pool.query(`SELECT ${USER_COLUMNS} FROM users WHERE LOWER(name) = LOWER($1)`, [name]);
+  return rows[0] ?? null;
+}
+
+export async function setPasswordHash(id: number, passwordHash: string) {
+  await pool.query("UPDATE users SET password_hash = $2 WHERE id = $1", [id, passwordHash]);
 }
 
 // ---------- Lekcije ----------

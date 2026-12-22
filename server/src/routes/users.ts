@@ -1,25 +1,26 @@
 import { Router, type NextFunction, type Request, type Response } from "express";
 import { z } from "zod";
 import * as repo from "../db/repo.js";
-import { AppError, NotFoundError } from "../errors.js";
+import { AppError } from "../errors.js";
+import { requireAuth } from "../auth.js";
 
 const router = Router();
 
+// Javno: lista profila za ekran izbora (id, name, hasPassword)
 router.get("/", async (_req, res) => {
   res.json(await repo.listUsers());
 });
 
-// Middleware: provjeri da korisnik postoji i spremi id u res.locals
-async function loadUser(req: Request, res: Response, next: NextFunction) {
+// Middleware: :userId mora biti prijavljeni korisnik (requireAuth je već provjerio da postoji)
+function ownUserOnly(req: Request, res: Response, next: NextFunction) {
   const userId = Number(req.params.userId);
   if (!Number.isInteger(userId)) throw new AppError(400, "Neispravan id korisnika");
-  const user = await repo.findUser(userId);
-  if (!user) throw new NotFoundError("Korisnik");
+  if (userId !== res.locals.sessionUserId) throw new AppError(403, "Nemaš pristup tuđem profilu");
   res.locals.userId = userId;
   next();
 }
 
-router.use("/:userId", loadUser);
+router.use("/:userId", requireAuth, ownUserOnly);
 
 router.get("/:userId/dashboard", async (_req, res) => {
   const userId: number = res.locals.userId;

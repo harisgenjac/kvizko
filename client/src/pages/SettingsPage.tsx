@@ -14,7 +14,7 @@ const THEMES: { id: Theme; label: string }[] = [
 
 export default function SettingsPage() {
   const user = useCurrentUser();
-  const { clearUser } = useUser();
+  const { logout } = useUser();
   const navigate = useNavigate();
   const { theme, setTheme, codeFontSize, setCodeFontSize } = useSettings();
 
@@ -26,7 +26,7 @@ export default function SettingsPage() {
         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Profil</p>
         <div className="flex items-center justify-between">
           <p className="text-lg font-semibold">{user.name}</p>
-          <Button variant="secondary" onClick={() => { clearUser(); navigate("/profil"); }}>Promijeni profil</Button>
+          <Button variant="secondary" onClick={async () => { await logout().catch(() => {}); navigate("/profil", { replace: true }); }}>Promijeni profil</Button>
         </div>
       </Card>
 
@@ -69,7 +69,7 @@ export default function SettingsPage() {
         <p className="font-semibold text-slate-900 dark:text-white">O podacima</p>
         <p className="mt-1">
           Sav napredak (kvizovi, odgovori, pročitane lekcije) čuva se u Postgres bazi na laptopu. Iz aplikacije se ne može obrisati.
-          Telefon pamti samo koji je profil izabran i ove postavke.
+          Telefon pamti samo prijavu (kolačić sesije, 30 dana) i ove postavke.
         </p>
       </Card>
     </div>

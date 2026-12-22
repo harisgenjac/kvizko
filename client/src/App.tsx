@@ -1,6 +1,7 @@
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useUser } from "./context/UserContext";
 import { Layout } from "./components/Layout";
+import { Spinner } from "./components/ui";
 import ProfilePage from "./pages/ProfilePage";
 import HomePage from "./pages/HomePage";
 import DocsPage from "./pages/DocsPage";
@@ -12,9 +13,10 @@ import MistakesPage from "./pages/MistakesPage";
 import StatsPage from "./pages/StatsPage";
 import SettingsPage from "./pages/SettingsPage";
 
-// Bez izabranog profila sve vodi na izbor profila
+// Bez prijave sve vodi na izbor profila
 function RequireUser() {
-  const { user } = useUser();
+  const { user, isChecking } = useUser();
+  if (isChecking) return <Spinner />;
   if (!user) return <Navigate to="/profil" replace />;
   return <Outlet />;
 }
