@@ -8,7 +8,9 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "db:setup": "tsx src/scripts/setupDb.ts",
-    "user:password": "tsx src/scripts/setPassword.ts"
+    "user:password": "tsx src/scripts/setPassword.ts",
+    "db:copy": "tsx src/scripts/copyData.ts",
+    "db:copy:dry-run": "tsx src/scripts/copyData.ts --dry-run"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

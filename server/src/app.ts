@@ -7,9 +7,12 @@ import { requireAuth } from "./auth.js";
 import { config } from "./config.js";
 import { errorHandler, notFound } from "./errors.js";
 
+// Ovdje nema app.listen: lokalno sluša src/index.ts, a na Vercelu app izvozi api/index.ts.
 export const app = express();
 
-// Iza proxyja (npr. Vercel) prava IP adresa je u X-Forwarded-For; bitno za rate limit prijave
+// Na Vercelu je prava IP adresa klijenta u X-Forwarded-For (postavlja je Vercel), pa vjerujemo
+// jednom proxyju; bez toga bi rate limit prijave vidio IP Vercela umjesto telefona.
+// Lokalno nema proxyja, pa se zaglavlje ne uzima u obzir (ne može se lažirati).
 if (config.isProduction) app.set("trust proxy", 1);
 
 app.use(express.json({ limit: "200kb" }));
@@ -28,3 +31,5 @@ app.use("/api/quizzes", requireAuth, quizzesRouter);
 
 app.use(notFound);
 app.use(errorHandler);
+
+export default app;

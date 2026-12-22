@@ -26,5 +26,8 @@ export const config = {
   port: Number(process.env.PORT) || 3000,
   databaseUrl: required("DATABASE_URL"),
   jwtSecret: jwtSecret(),
-  isProduction: process.env.NODE_ENV === "production",
+  // Vercel postavlja VERCEL=1 u svakoj funkciji; lokalno (npm run dev) nije postavljen
+  isServerless: process.env.VERCEL === "1",
+  // Produkcija = HTTPS: secure kolačić i trust proxy. Lokalno ostaje false.
+  isProduction: process.env.NODE_ENV === "production" || process.env.VERCEL === "1",
 };

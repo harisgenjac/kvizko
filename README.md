@@ -111,6 +111,7 @@ Napredak se čuva u bazi na laptopu, pa brisanje keša ili podataka na telefonu 
 | `npm run install:all` | instalira sve pakete |
 | `npm run db:setup` | pravi bazu, tabele i profile (bez brisanja) |
 | `npm run user:password` | postavi ili promijeni lozinku profila (interaktivno) |
+| `npm run db:copy` | kopira sve podatke iz jedne baze u drugu (vidi "Deploy"); `db:copy:dry-run` samo pokaže šta bi kopirao |
 | `npm run dev` | pokreće server i client zajedno |
 | `npm test` | testovi (banka pitanja + logika kviza) |
 | `npm run build` | produkcijski build oba dijela |
@@ -119,6 +120,8 @@ Napredak se čuva u bazi na laptopu, pa brisanje keša ili podataka na telefonu 
 
 ```
 kvizko/
+├── api/index.ts               Vercel funkcija: izvozi Express app (samo za deploy)
+├── vercel.json                Vercel: build, /api/* -> funkcija, ostalo -> index.html, regija fra1
 ├── client/                    React aplikacija
 │   └── src/
 │       ├── content/
@@ -197,6 +200,76 @@ Sav sadržaj je gotov: 17 sekcija, 118 lekcija + pojmovnik za svaku sekciju, uku
 
 Pitanja svake sekcije su u `questions/<sekcija>.ts` i `questions/<sekcija>-extra.ts`. U extra fajlovima broj u `M(55, ...)` je stalni id pitanja (`js-mcq-055`): postojeće brojeve ne mijenjaj, nova pitanja dodaj na kraj sa sljedećim brojem.
 
+## Deploy (Vercel + Neon)
+
+Jedan Vercel projekat služi i frontend (`client/dist`) i Express API (`/api/*` kao jedna Vercel funkcija u regiji **fra1**, Frankfurt). Baza je na **Neonu**. Lokalni razvoj (`npm run dev` s lokalnim Postgresom) ostaje isti.
+
+> Komande su za **PowerShell**. Ako `npm` javi "running scripts is disabled", koristi `npm.cmd` umjesto `npm`.
+> Connection stringove ne upisuj ni u jedan fajl koji ide na GitHub i ne lijepi ih u chat.
+
+### 1. Neon projekat
+
+1. Na [neon.tech](https://neon.tech) napravi projekat. **Region: AWS Europe Central 1 (Frankfurt)**, isto kao Vercel funkcija.
+2. U **Connect** dijalogu kopiraj dva connection stringa (oba za bazu `neondb`):
+   - **Pooled** (host sadrži `-pooler`): ide na Vercel kao `DATABASE_URL`.
+   - **Direct** (isključi "Connection pooling"): za `db:setup` i `db:copy` s laptopa.
+
+### 2. Tabele na Neonu
+
+U folderu projekta (direct string umjesto `...`):
+
+```powershell
+$env:DATABASE_URL = "postgresql://...neon.tech/neondb?sslmode=require"
+npm run db:setup
+Remove-Item Env:DATABASE_URL
+```
+
+Napravi tabele i profile Haris i Tester. `CREATE DATABASE` se ne pokušava jer `neondb` već postoji. Sigurno je pokrenuti više puta.
+
+### 3. Kopiraj podatke s laptopa na Neon
+
+Izvor (lokalna baza) se samo čita. Cilj mora biti prazan (bez kvizova i odgovora), a profili u njemu moraju imati isti id i ime kao lokalno, inače skripta stane prije pisanja.
+
+```powershell
+$env:SOURCE_DATABASE_URL = "postgres://postgres:TVOJA_LOZINKA@localhost:5432/kvizko"
+$env:TARGET_DATABASE_URL = "postgresql://...neon.tech/neondb?sslmode=require"
+npm run db:copy:dry-run         # samo pokaže šta bi se kopiralo (ništa ne upisuje)
+npm run db:copy                 # kopira sve u jednoj transakciji
+Remove-Item Env:SOURCE_DATABASE_URL, Env:TARGET_DATABASE_URL
+```
+
+Kopiraju se `users` (s lozinkama, tj. bcrypt hashevima), `lesson_progress`, `quiz_sessions` i `quiz_answers`, s istim id-jevima; brojači id-a se namjeste da novi redovi nastave poslije kopiranih. Ako nešto pođe po zlu, ništa nije upisano.
+
+### 4. Vercel projekat
+
+1. Na [vercel.com](https://vercel.com): **Add New → Project** → izaberi GitHub repo `kvizko`.
+2. **Root Directory** ostavi prazno (korijen repoa). Framework, build, install i output su u `vercel.json`, ništa ne mijenjaj.
+3. **Environment Variables** (Production, a po želji i Preview), tačno ove dvije:
+
+   | Varijabla | Vrijednost |
+   |---|---|
+   | `DATABASE_URL` | Neon **pooled** connection string |
+   | `JWT_SECRET` | **novi** nasumični ključ (ne lokalni): `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
+
+   `NODE_ENV` i `VERCEL` postavlja Vercel sam; `PORT` ne treba.
+4. **Deploy**. Nakon toga svaki push na `main` automatski pravi novi deploy.
+5. Provjera: `https://<tvoj-projekat>.vercel.app/api/health` vraća `{"ok":true}`, a početna stranica pokazuje izbor profila.
+
+Sesija je na Vercelu `Secure` kolačić (samo HTTPS), lokalno nije. Stara sesija s laptopa ne važi na Vercelu (drugi `JWT_SECRET`), pa se jednom prijaviš ponovo.
+
+### 5. Instalacija na telefonu
+
+1. Na telefonu u **Chromeu** otvori `https://<tvoj-projekat>.vercel.app`.
+2. Meni ⋮ → **Install app** (ili **Add to Home screen**) → **Install**.
+3. Kvizko se otvara kao aplikacija, bez URL trake. Ne treba ista Wi-Fi mreža ni upaljen laptop.
+
+Ako si ranije dodao laptop verziju (`http://192.168...`) na početni ekran, tu prečicu obriši da se ne miješaju.
+
+### Ograničenja
+
+- Rate limit prijave (10 pokušaja / 15 min) se pamti u memoriji jedne instance funkcije. Na Vercelu to i dalje usporava pogađanje, ali nije strogo globalno ograničenje.
+- Lozinku profila na Neonu mijenjaš kao i lokalno: postavi `$env:DATABASE_URL` na Neon direct string i pokreni `npm run user:password` (u pravom terminalu).
+
 ## Kasnije (opcionalno)
 
-Da se aplikacija na telefonu otvara kao prava aplikacija bez URL trake, treba HTTPS. Najjednostavnije je preko Tailscalea (`tailscale serve`); Vite je već podešen da prihvata `*.ts.net` adrese (`allowedHosts` u `client/vite.config.ts`).
+Da se laptop verzija na telefonu otvara kao prava aplikacija bez URL trake, treba HTTPS. Najjednostavnije je preko Tailscalea (`tailscale serve`); Vite je već podešen da prihvata `*.ts.net` adrese (`allowedHosts` u `client/vite.config.ts`). Na Vercelu HTTPS već postoji.
