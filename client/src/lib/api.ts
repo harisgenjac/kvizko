@@ -105,7 +105,7 @@ async function request<T>(path: string, options: { method?: string; body?: unkno
       credentials: "same-origin", // šalje httpOnly kolačić sesije
     });
   } catch {
-    throw new ApiError(0, "Nema veze sa serverom. Da li je server pokrenut na laptopu?");
+    throw new ApiError(0, "Nema internet konekcije. Provjeri vezu i pokušaj ponovo.");
   }
   if (!res.ok) {
     // 401 na /auth/* (pogrešna lozinka, nema sesije) rješava sama stranica
