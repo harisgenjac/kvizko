@@ -1,0 +1,25 @@
+# Dependencies (all levels)
+node_modules/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment files (keep .env.example as a template)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor: ignore .vscode except shared, project-useful settings
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
