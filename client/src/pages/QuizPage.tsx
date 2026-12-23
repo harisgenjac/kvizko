@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import clsx from "clsx";
 import { QUESTION_BY_ID } from "../content";
 import { SECTION_BY_ID } from "../content/sections";
+import { RUNNABLE } from "../content/runnable";
 import type { CodeQuestion, McqQuestion, OpenQuestion, Question } from "../content/types";
 import { api, type Quiz, type QuizAnswer, type Result } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
@@ -11,6 +12,7 @@ import { TYPE_LABELS } from "../lib/quizBuilder";
 import { Markdown } from "../components/Markdown";
 import { CodeBlock } from "../components/CodeBlock";
 import { CopyButton } from "../components/CopyButton";
+import { RunPanel } from "../components/RunPanel";
 import { DifficultyBadge } from "../components/DifficultyBadge";
 import { Badge, Button, ConfirmDialog, ErrorBox, ProgressBar, Spinner } from "../components/ui";
 
@@ -375,6 +377,7 @@ function McqView({ quizId, answer, question, onSaved, nextAction, onBack }: View
 function WrittenView({ quizId, answer, question, onSaved, nextAction, onBack }: ViewProps & { question: OpenQuestion | CodeQuestion }) {
   const isCode = question.type === "code";
   const lang = question.lang ?? SECTION_BY_ID[question.sectionId]?.codeLang ?? "javascript";
+  const runnable = RUNNABLE[question.id];
   const revealed = answer.answerText !== null;
   const graded = answer.result !== null;
   const [text, setText] = useState(
@@ -443,6 +446,7 @@ function WrittenView({ quizId, answer, question, onSaved, nextAction, onBack }: 
         />
       )}
       {!revealed && <p className="mt-1 text-right text-xs text-slate-400">Odgovor se automatski sprema</p>}
+      {runnable && <RunPanel code={text} runnable={runnable} isTypeScript={question.sectionId === "ts"} />}
 
       {revealed && (
         <div className="mt-4 space-y-4">
