@@ -11,6 +11,7 @@ import { TYPE_LABELS } from "../lib/quizBuilder";
 import { Markdown } from "../components/Markdown";
 import { CodeBlock } from "../components/CodeBlock";
 import { CopyButton } from "../components/CopyButton";
+import { DifficultyBadge } from "../components/DifficultyBadge";
 import { Badge, Button, ConfirmDialog, ErrorBox, ProgressBar, Spinner } from "../components/ui";
 
 // Editor je velik paket, pa se učitava tek kad zatreba
@@ -241,6 +242,7 @@ function QuestionView(props: ViewProps) {
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
         <Badge className="bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">{TYPE_LABELS[question.type]}</Badge>
         <Badge>{SECTION_BY_ID[question.sectionId]?.title}</Badge>
+        <DifficultyBadge questionId={question.id} />
       </div>
       <Markdown compact className="text-base font-medium text-slate-900 dark:text-white">{question.prompt}</Markdown>
       {question.code && <CodeBlock compact code={question.code} language={question.lang ?? SECTION_BY_ID[question.sectionId]?.codeLang ?? "javascript"} />}

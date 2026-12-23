@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { ALL_QUESTIONS } from "./index";
+import { DIFFICULTY } from "./difficulty";
 import { SECTIONS, SECTION_BY_ID } from "./sections";
 import type { Question } from "./types";
 
@@ -46,6 +47,18 @@ describe("banka pitanja", () => {
       expect(section, q.id).toBeDefined();
       expect(section.lessons.some((l) => l.id === q.lessonId), `${q.id} → ${q.lessonId}`).toBe(true);
     }
+  });
+
+  it("svako open i code pitanje ima težinu, a mcq nema", () => {
+    for (const q of ALL) {
+      if (q.type === "mcq") expect(DIFFICULTY, q.id).not.toHaveProperty(q.id);
+      else expect(["easy", "medium", "hard"], q.id).toContain(DIFFICULTY[q.id]);
+    }
+  });
+
+  it("mapa težina nema id-eve koji ne postoje", () => {
+    const ids = new Set(ALL.map((q) => q.id));
+    expect(Object.keys(DIFFICULTY).filter((id) => !ids.has(id))).toEqual([]);
   });
 
   it("opcije u jednom pitanju se ne ponavljaju", () => {

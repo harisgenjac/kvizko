@@ -11,6 +11,7 @@ import { barColor, formatDate, scoreColor, sectionNames } from "../lib/format";
 import { Markdown } from "../components/Markdown";
 import { CodeBlock } from "../components/CodeBlock";
 import { CopyButton } from "../components/CopyButton";
+import { DifficultyBadge } from "../components/DifficultyBadge";
 import { Card, ErrorBox, LinkButton, ProgressBar, Spinner } from "../components/ui";
 
 const POINTS = { correct: 1, partial: 0.5, wrong: 0 } as const;
@@ -107,7 +108,10 @@ export default function QuizResultPage() {
                 <Card key={a.position} className="p-0">
                   <button onClick={() => setOpenId(isOpen ? null : a.position)} className="flex w-full items-start gap-3 p-4 text-left">
                     <span>{a.result === "wrong" ? "❌" : "🟡"}</span>
-                    <Markdown compact className="flex-1">{q.prompt}</Markdown>
+                    <div className="min-w-0 flex-1">
+                      <Markdown compact>{q.prompt}</Markdown>
+                      {q.type !== "mcq" && <div className="mt-1.5"><DifficultyBadge questionId={q.id} /></div>}
+                    </div>
                     <span className={clsx("text-slate-400 transition", isOpen && "rotate-90")}>›</span>
                   </button>
                   {isOpen && (

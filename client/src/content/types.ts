@@ -1,4 +1,5 @@
 export type QuestionType = "mcq" | "open" | "code";
+export type Difficulty = "easy" | "medium" | "hard"; // samo open i code, vidi difficulty.ts
 export type CodeLang = "javascript" | "typescript" | "tsx" | "sql" | "html" | "css" | "bash" | "json" | "yaml";
 
 export interface LessonMeta {

@@ -6,6 +6,7 @@ import { api, ApiError } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
 import { buildMistakesQuiz, TYPE_LABELS } from "../lib/quizBuilder";
 import { useCurrentUser } from "../context/UserContext";
+import { DifficultyBadge } from "../components/DifficultyBadge";
 import { Markdown } from "../components/Markdown";
 import { Badge, Button, Card, ConfirmDialog, ErrorBox, PageTitle, Spinner } from "../components/ui";
 
@@ -83,6 +84,7 @@ export default function MistakesPage() {
                   <div className="mb-1 flex flex-wrap gap-1.5">
                     <Badge>{SECTION_BY_ID[m.sectionId]?.short}</Badge>
                     <Badge>{TYPE_LABELS[q.type]}</Badge>
+                    <DifficultyBadge questionId={q.id} />
                     <Badge className="bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">promašeno {m.missCount}×</Badge>
                     {m.correctSince > 0 && <Badge className="bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">još 1 tačno</Badge>}
                   </div>
