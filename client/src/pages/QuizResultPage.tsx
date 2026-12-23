@@ -10,6 +10,7 @@ import { MODE_LABELS, TYPE_LABELS } from "../lib/quizBuilder";
 import { barColor, formatDate, scoreColor, sectionNames } from "../lib/format";
 import { Markdown } from "../components/Markdown";
 import { CodeBlock } from "../components/CodeBlock";
+import { CopyButton } from "../components/CopyButton";
 import { Card, ErrorBox, LinkButton, ProgressBar, Spinner } from "../components/ui";
 
 const POINTS = { correct: 1, partial: 0.5, wrong: 0 } as const;
@@ -129,7 +130,11 @@ export default function QuizResultPage() {
                         <>
                           {a.answerText && (
                             <div>
-                              <p className="mb-1 text-xs font-semibold uppercase text-slate-500">Tvoj odgovor</p>
+                              <div className="mb-1 flex items-center justify-between text-slate-500 dark:text-slate-400">
+                                <p className="text-xs font-semibold uppercase">Tvoj odgovor</p>
+                                {/* CodeBlock već ima svoje dugme */}
+                                {q.type !== "code" && <CopyButton text={a.answerText} />}
+                              </div>
                               {q.type === "code" ? <CodeBlock code={a.answerText} language={lang} /> : <p className="whitespace-pre-wrap text-sm">{a.answerText}</p>}
                             </div>
                           )}

@@ -10,6 +10,7 @@ import { optionOrder } from "../lib/random";
 import { TYPE_LABELS } from "../lib/quizBuilder";
 import { Markdown } from "../components/Markdown";
 import { CodeBlock } from "../components/CodeBlock";
+import { CopyButton } from "../components/CopyButton";
 import { Badge, Button, ConfirmDialog, ErrorBox, ProgressBar, Spinner } from "../components/ui";
 
 // Editor je velik paket, pa se učitava tek kad zatreba
@@ -419,6 +420,11 @@ function WrittenView({ quizId, answer, question, onSaved, nextAction, onBack }: 
 
   return (
     <>
+      {/* Stalna visina: polje se ne pomjera kad se dugme pojavi */}
+      <div className="flex min-h-11 items-center justify-between text-slate-500 dark:text-slate-400">
+        <p className="text-xs font-semibold uppercase tracking-wide">Tvoj odgovor</p>
+        <CopyButton text={text} />
+      </div>
       {isCode ? (
         <Suspense fallback={<div className="h-24 animate-pulse rounded-xl bg-slate-200 dark:bg-slate-800" />}>
           <CodeEditor value={text} onChange={setText} lang={lang} readOnly={revealed} placeholder="// tvoj kod" />

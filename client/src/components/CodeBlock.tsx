@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { PrismLight as SyntaxHighlighter } from "react-syntax-highlighter";
 import js from "react-syntax-highlighter/dist/esm/languages/prism/javascript";
 import ts from "react-syntax-highlighter/dist/esm/languages/prism/typescript";
@@ -12,6 +11,7 @@ import markup from "react-syntax-highlighter/dist/esm/languages/prism/markup";
 import yaml from "react-syntax-highlighter/dist/esm/languages/prism/yaml";
 import docker from "react-syntax-highlighter/dist/esm/languages/prism/docker";
 import oneDark from "react-syntax-highlighter/dist/esm/styles/prism/one-dark";
+import { CopyButton } from "./CopyButton";
 
 SyntaxHighlighter.registerLanguage("javascript", js);
 SyntaxHighlighter.registerLanguage("js", js);
@@ -33,23 +33,11 @@ SyntaxHighlighter.registerLanguage("shell", bash);
 SyntaxHighlighter.registerLanguage("powershell", bash);
 
 export function CodeBlock({ code, language = "javascript", compact }: { code: string; language?: string; compact?: boolean }) {
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch { /* clipboard nije dostupan preko http na nekim telefonima */ }
-  }
-
   return (
     <div className={`group relative overflow-hidden rounded-xl bg-[#282c34] text-[13px] shadow-sm ${compact ? "my-2" : "my-3"}`}>
-      {!compact && <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5 text-[11px] text-slate-400">
+      {!compact && <div className="flex items-center justify-between border-b border-white/10 pl-3 pr-1 text-[11px] text-slate-400">
         <span className="font-mono uppercase">{language === "text" ? "" : language}</span>
-        <button onClick={copy} className="rounded px-2 py-1 hover:bg-white/10 hover:text-white">
-          {copied ? "Kopirano ✓" : "Kopiraj"}
-        </button>
+        <CopyButton text={code} className="hover:text-white" />
       </div>}
       <SyntaxHighlighter
         language={language}
